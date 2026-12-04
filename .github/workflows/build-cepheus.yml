@@ -24,6 +24,11 @@ name: build-cepheus
 on:
   workflow_dispatch:
     inputs:
+      use_cached_kernel:
+        description: "Reuse the kernel.macho artifact from run 47376957991 instead of rebuilding it"
+        required: false
+        default: true
+        type: boolean
       variant:
         description: >
           "full" = the complete port. "bootshim_upstream" = identical, but
@@ -46,6 +51,7 @@ permissions:
 jobs:
   kernel:
     # XNU 8796 needs Xcode 15 (iig ABI) -> macos-14, like ios-sweet.
+    if: ${{ inputs.use_cached_kernel != true }}
     runs-on: macos-15-intel
     timeout-minutes: 240
     env:
@@ -156,22 +162,34 @@ jobs:
 
   build:
     needs: kernel
+    if: ${{ always() && (needs.kernel.result == 'success' || needs.kernel.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
+      - name: Download the kernel artifact (cached, from run 47376957991)
+        if: ${{ inputs.use_cached_kernel }}
+        uses: actions/download-artifact@v4
+        with:
+          name: cepheus-kernel
+          run-id: 47376957991
+          path: inputs/cepheus
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Download the SM8150 kernel built by the kernel job
+        if: ${{ !inputs.use_cached_kernel }}
         uses: actions/download-artifact@v4
         with:
           name: cepheus-kernel
           path: inputs/cepheus
 
-      - name: Checkout UniXNU driver (pinned)
+      - name: Checkout UniXNU driver (pinned, NativeMetal submodule repointed)
         uses: actions/checkout@v4
         with:
-          repository: UniXNU/UniXNU
-          ref: b6ae99c17194e6a18fd819d3148e69fe405e91fc
+          repository: pollenkun/UniXNU
+          # b6ae99c + drivers/NativeMetal gitlink fixed (upstream pin vanished)
+          ref: 72056e30fd6ee66ec86571ab23bf827aa0069405
           path: unixnu
           submodules: recursive
 

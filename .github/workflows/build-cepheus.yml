@@ -189,7 +189,7 @@ jobs:
         with:
           repository: pollenkun/UniXNU
           # b6ae99c + drivers/NativeMetal gitlink fixed (upstream pin vanished)
-          ref: 72056e30fd6ee66ec86571ab23bf827aa0069405
+          ref: a640a32a7b7309a2f66c403d69ca87c4c9fe7ce8
           path: unixnu
           submodules: recursive
 

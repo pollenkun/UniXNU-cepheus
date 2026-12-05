@@ -235,6 +235,14 @@ jobs:
             echo "variant: BootShim.S reverted to upstream (no DTB-pointer store)"
           fi
 
+      - name: Inject the UniXNU components into the xiaomi-cepheus device DXE lists
+        run: |
+          # The vendored aloha-cepheus.patch only carries the four INF additions
+          # for the oneplus-guacamole device directory, but the cepheus build
+          # includes Device/xiaomi-cepheus/DXE.* with TARGET_DEVICE=xiaomi-cepheus.
+          python3 scripts/inject_cepheus_dxe.py uefi
+          grep -n "UniXNU\|DarwinBoot\|ShengBoot" uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-cepheus/DXE.dsc.inc uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-cepheus/DXE.inc
+
       - name: Fetch cepheus DTB (real android-cepheus.dtb shipped by Aloha)
         run: bash scripts/get-cepheus-dtb.sh
 
